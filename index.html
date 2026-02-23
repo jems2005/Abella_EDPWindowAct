@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quest Adventure</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #333;
+            color: #fff;
+            min-height: 200vh;
+        }
+        /* Loading Overlay */
+        
+        #loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+        
+        #loading-overlay.hidden {
+            display: none;
+        }
+        
+        .loading-text {
+            font-size: 1.5rem;
+        }
+        /* Progress Bar */
+        
+        #progress-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 5px;
+            background-color: #555;
+        }
+        
+        #progress-bar {
+            height: 100%;
+            width: 0%;
+            background-color: #e94560;
+        }
+        /* Boss Warning */
+        
+        #boss-warning {
+            position: fixed;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: red;
+            color: white;
+            padding: 10px 20px;
+            display: none;
+            z-index: 1001;
+        }
+        
+        #boss-warning.visible {
+            display: block;
+        }
+        /* HUD */
+        
+        #hud {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background-color: #222;
+            border: 1px solid #fff;
+            padding: 10px 15px;
+            z-index: 999;
+        }
+        
+        #hud .info-row {
+            margin: 5px 0;
+        }
+        /* Sections */
+        
+        .section {
+            min-height: 100vh;
+            padding: 60px 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-color: #444;
+            border-bottom: 2px solid #666;
+        }
+        
+        .section.unlocked {
+            background-color: #555;
+        }
+        
+        #hero {
+            background-color: #2a2a4a;
+        }
+        
+        .level {
+            background-color: #3a3a5a;
+        }
+        
+        #boss {
+            background-color: #4a2a2a;
+        }
+        /* Responsive */
+        
+        @media (max-width: 768px) {
+            #hud {
+                top: 10px;
+                right: 10px;
+                font-size: 0.8rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Loading Overlay -->
+    <div id="loading-overlay">
+        <div class="loading-text">Loading your quest...</div>
+    </div>
+
+    <!-- Progress Bar -->
+    <div id="progress-container">
+        <div id="progress-bar"></div>
+    </div>
+
+    <!-- Boss Warning -->
+    <div id="boss-warning">⚠️ Boss Approaching!</div>
+
+    <!-- HUD -->
+    <div id="hud">
+        <div><strong>Window Info</strong></div>
+        <div class="info-row">Width: <span id="window-width">0</span>px</div>
+        <div class="info-row">Height: <span id="window-height">0</span>px</div>
+        <div id="device-label">Desktop</div>
+    </div>
+
+    <!-- Sections -->
+    <section id="hero" class="section">
+        <h1>Start Quest</h1>
+        <p>Begin your adventure</p>
+    </section>
+
+    <section id="level1" class="section level">
+        <h2>Level 1: The Awakening</h2>
+        <p>Your journey begins in the ancient lands.</p>
+    </section>
+
+    <section id="level2" class="section level">
+        <h2>Level 2: The Fortress</h2>
+        <p>Navigate through the fortified walls.</p>
+    </section>
+
+    <section id="level3" class="section level">
+        <h2>Level 3: The Dragon's Lair</h2>
+        <p>Face the ancient dragon.</p>
+    </section>
+
+    <section id="level4" class="section level">
+        <h2>Level 4: The Crystal Caverns</h2>
+        <p>Descend into the crystal caves.</p>
+    </section>
+
+    <section id="boss" class="section">
+        <h2>Final Boss</h2>
+        <p>Defeat the dark lord to complete your quest!</p>
+    </section>
+
+    <script>
+        // Throttle function
+        function throttle(func, limit) {
+            let inThrottle;
+            return function() {
+                if (!inThrottle) {
+                    func();
+                    inThrottle = true;
+                    setTimeout(() => inThrottle = false, limit);
+                }
+            };
+        }
+
+        // Debounce function
+        function debounce(func, limit) {
+            let timeout;
+            return function() {
+                clearTimeout(timeout);
+                timeout = setTimeout(func, limit);
+            };
+        }
+
+        // DOM Elements
+        const loadingOverlay = document.getElementById('loading-overlay');
+        const progressBar = document.getElementById('progress-bar');
+        const bossWarning = document.getElementById('boss-warning');
+        const windowWidthEl = document.getElementById('window-width');
+        const windowHeightEl = document.getElementById('window-height');
+        const deviceLabelEl = document.getElementById('device-label');
+        const sections = document.querySelectorAll('.section');
+
+        // Get device type
+        function getDeviceType(width) {
+            if (width < 768) return 'Mobile';
+            if (width < 1024) return 'Tablet';
+            return 'Desktop';
+        }
+
+        // Update HUD
+        function updateHUD() {
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+            windowWidthEl.textContent = width;
+            windowHeightEl.textContent = height;
+            deviceLabelEl.textContent = getDeviceType(width);
+        }
+
+        // Handle scroll
+        function handleScroll() {
+            const scrollTop = window.scrollY;
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const scrollPercent = (scrollTop / docHeight) * 100;
+
+            progressBar.style.width = scrollPercent + '%';
+
+            if (scrollPercent >= 70) {
+                bossWarning.classList.add('visible');
+            } else {
+                bossWarning.classList.remove('visible');
+            }
+
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (scrollTop >= sectionTop - window.innerHeight * 0.7) {
+                    section.classList.add('unlocked');
+                }
+            });
+        }
+
+        // Apply throttled/debounced versions
+        const throttledScroll = throttle(handleScroll, 50);
+        const debouncedResize = debounce(updateHUD, 100);
+
+        // Load event
+        window.addEventListener('load', function() {
+            loadingOverlay.classList.add('hidden');
+            updateHUD();
+            handleScroll();
+        });
+
+        // Resize event
+        window.addEventListener('resize', debouncedResize);
+
+        // Scroll event
+        window.addEventListener('scroll', throttledScroll);
+    </script>
+</body>
+
+</html>
